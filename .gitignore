@@ -1,3 +1,4 @@
 *.parquet
 *.part
 __pycache__/
+ths_concepts.progress.json
