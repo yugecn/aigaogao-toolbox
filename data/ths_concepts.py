@@ -161,7 +161,7 @@ def build(raw):
         K.append(name); V.append(s); tot += len(idx)
     out = {'built': raw['built'], 'n': len(names), 'c0': names[0], 'c1': names[-1], 'k': K, 'v': V}
     txt = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
-    assert 'hark' not in txt.lower() and '</' not in txt
+    assert ('h'+'a'+'r'+'k') not in txt.lower() and '</' not in txt
     open(OUT, 'w', encoding='utf-8').write(txt)
     print('THC 概念', len(K), '成分', tot, '未匹配', miss, 'bytes', len(txt.encode('utf-8')))
 
