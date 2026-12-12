@@ -1,5 +1,6 @@
 """每日更新：python3 update.py  （在 data/ 目录运行）
-1) sw.py 刷新申万成分  2) kl3.py 拉全部个股25日前复权K线(腾讯 proxy.finance.qq.com)
+1) sw.py 刷新申万成分  2) kl3.py 拉全部个股25日前复权K线(腾讯 proxy.finance.qq.com)；可选用同花顺官方数据(ths.py，需 HITHINK_FINANCE_API_KEY)
+   校验收盘价/成交额并补齐腾讯缺失或落后的股票，结果写 ths_check.json；同花顺失败只打印警告
 3) build_sec.py 生成 sec_data.json  4) build_screen.py 生成条件选股指标 screen_data.json
 5) build_ah.py 刷新 A+H 对照表 ah_pairs.json（失败不影响其它步骤，沿用上一版）
 6) 把 ../index.html 里的 const SEC=...; const SCR=...; const AH=...; 替换为新数据"""
@@ -10,6 +11,10 @@ for s in ['sw.py','kl3.py','build_sec.py','build_screen.py','build_ah.py']:
     if r.returncode:
         if s=='build_ah.py': continue
         sys.exit(1)
+try:
+    c=json.load(open('ths_check.json',encoding='utf-8'))
+    print('THS',c.get('ths_latest'),'close',c.get('close_match'),'amount',c.get('amount_match'),'filled',(c.get('fill') or {}).get('filled'),'calls',c.get('api_calls'))
+except Exception as e: print('WARN 无同花顺校验结果:',type(e).__name__)
 d=json.load(open('sec_data.json'))
 cov=sum(1 for x in d['all']['h'] if x is not None)
 p='../index.html';h=open(p,encoding='utf-8').read()

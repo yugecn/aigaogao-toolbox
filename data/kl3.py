@@ -1,6 +1,8 @@
-import json,urllib.request,time
+import json,urllib.request,time,os
 from concurrent.futures import ThreadPoolExecutor
 N={s for v in json.load(open('sw.json')).values() for s,_ in v['cons']}
+try: OLD=json.load(open('kl3.json'))
+except Exception: OLD={}
 def get(s):
     u=f'https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param={s},day,,,25,qfq'
     for a in range(4):
@@ -13,5 +15,15 @@ def get(s):
 K={}
 with ThreadPoolExecutor(12) as ex:
     for s,r in ex.map(get,sorted(N)): K[s]=r
+tc=sum(1 for v in K.values() if v)
+# 同花顺官方数据（可选）：校验腾讯结果，并补齐缺失/落后的股票；任何失败只打印警告
+try:
+    import ths
+    res=ths.run(K,OLD,N)
+    print('THS check close',res['close_match'],'amount',res['amount_match'],'latest',res['ths_latest'],'filled',res['fill']['filled'],'from_old',res['fill']['from_old'])
+except Exception as e:
+    print('WARN 同花顺校验/兜底跳过:',type(e).__name__,str(e)[:120])
+if tc==0 and OLD:  # 腾讯全失败：同花顺没补上的股票沿用旧数据，不写空表
+    K={s:(K.get(s) or OLD.get(s,[])) for s in N};print('WARN 腾讯全部失败，其余沿用旧 kl3.json')
 json.dump(K,open('kl3.json','w'))
-print('ok',sum(1 for v in K.values() if v),len(K), sum(1 for v in K.values() if v and v[-1][6]))
+print('ok',sum(1 for v in K.values() if v),len(K), sum(1 for v in K.values() if v and v[-1][6]),'tencent',tc)

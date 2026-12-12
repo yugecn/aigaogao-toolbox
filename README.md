@@ -9,6 +9,7 @@ Kendy 的私人 A 股工具箱：板块实时追踪（申万一级/二级 9 日�
 ## 行情来源
 - 盘中实时（交易时段每 5 秒刷新）：腾讯 qt.gtimg.cn 为主，新浪 Market_Center.getHQNodeData 备用。
 - 收盘后每日更新：腾讯前复权 K 线 + 新浪申万成分。
+- 同花顺官方数据校验/兜底（需自备 HITHINK_FINANCE_API_KEY，可选）：`data/ths.py` 拉全市场近 10 日日K与复权事件，核对腾讯收盘价/成交额，补齐缺失或落后的股票，结果写 `data/ths_check.json`；失败不影响每日更新。
 
 ## 文件
 - `index.html`：整个页面，数据内嵌（`const SEC=...`、`const SCR=...`、`const AH=...`），双击即可打开。
