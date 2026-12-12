@@ -1,6 +1,6 @@
 # 搞搞股票工具箱
 
-Kendy 的私人 A 股工具箱：板块实时追踪（申万一级/二级 9 日涨跌、成交额、涨跌家数）+ 成本价、钱流等工具。仅研究自用，非投资建议。
+Kendy 的私人 A 股工具箱：板块实时追踪（申万一级/二级 9 日涨跌、成交额、涨跌家数）+ 条件选股、成本价、历史数据、钱流、A+H 比价等工具。仅研究自用，非投资建议。
 
 ## 链接
 - 在线打开工具箱：https://yugecn.github.io/aigaogao-toolbox/
@@ -11,10 +11,12 @@ Kendy 的私人 A 股工具箱：板块实时追踪（申万一级/二级 9 日�
 - 收盘后每日更新：腾讯前复权 K 线 + 新浪申万成分。
 
 ## 文件
-- `index.html`：整个页面，数据内嵌（`const SEC=...`），双击即可打开。
+- `index.html`：整个页面，数据内嵌（`const SEC=...`、`const SCR=...`、`const AH=...`），双击即可打开。
 - `data/update.py`：每日一键更新，在 `data/` 目录运行 `python3 update.py`
   1. `sw.py` 刷新申万行业成分 → `sw.json`
   2. `kl3.py` 拉全部个股 25 日前复权 K 线（腾讯行情）→ `kl3.json`
   3. `build_sec.py` 生成板块数据 → `sec_data.json`
-  4. 把新数据写回 `../index.html`
+  4. `build_screen.py` 按成本价口径算出全市场最近 5 个交易日的条件选股指标 → `screen_data.json`
+  5. `build_ah.py` 重整 A+H 两地上市对照表并取港元兑人民币备用汇率 → `ah_pairs.json`（失败时沿用上一版）
+  6. 把新数据写回 `../index.html`（`const SEC=`、`const SCR=`、`const AH=`）
 - `data/sec_panel.js`：板块面板脚本；`sectors.json`、`swnodes.json`：行业结构。
