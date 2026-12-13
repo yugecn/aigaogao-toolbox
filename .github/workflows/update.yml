@@ -80,6 +80,8 @@ jobs:
             if [ "$FORCE" = "true" ]; then echo "测试运行，不提交"; exit 0; fi
             if [ "$DATE" != "$TODAY" ]; then echo "休市或数据不是今天，不提交"; exit 0; fi
           fi
+          git config user.name yugecn
+          git config user.email 9625098+yugecn@users.noreply.github.com
           git add -A
           if git diff --cached --quiet; then echo "数据没有变化"; exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "收盘数据 $DATE"
