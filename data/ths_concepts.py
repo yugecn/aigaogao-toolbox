@@ -1,7 +1,7 @@
 """同花顺概念板块成分（fuyao.aicubes.cn），可选。
 - 目录：/api/a-share-index/catalog/ths-index-list?tag=cn_concept（1 次请求）
 - 成分：/api/a-share-index/constituents/ths-stock-list?thscode=…（每个概念 1 次请求）
-请求头 X-api-key 取自环境变量 HITHINK_FINANCE_API_KEY（没有也会尝试直接请求）；Key 不打印、不落盘。
+请求头 X-api-key 取自环境变量 HITHINK_FINANCE_API_KEY；没设置时不刷新，沿用仓库里已有的 ths_concepts.json。Key 不打印、不落盘。
 低并发（最多 4 路），失败按指数退避重试；遇到限流（HTTP 429 或返回码提示频率）自动放慢全局请求间隔。
 
 用法（在 data/ 目录）：
@@ -45,9 +45,7 @@ def _wait():
 
 def _get(path):
     h = {'User-Agent': 'Mozilla/5.0'}
-    key = os.environ.get('HITHINK_FINANCE_API_KEY')
-    if key:
-        h['X-api-key'] = key
+    h['X-api-key'] = os.environ['HITHINK_FINANCE_API_KEY'].strip()
     delay = 1.0
     for attempt in range(6):
         _wait()
@@ -166,6 +164,15 @@ def build(raw):
     print('THC 概念', len(K), '成分', tot, '未匹配', miss, 'bytes', len(txt.encode('utf-8')))
 
 
+def _age(raw):
+    """按文件里记的 built 日期算新旧（git 检出会重置文件修改时间，不能用 mtime）"""
+    try:
+        b = dt.datetime.strptime(raw.get('built', ''), '%Y-%m-%d').replace(tzinfo=TZ)
+        return dt.datetime.now(TZ).timestamp() - b.timestamp()
+    except Exception:
+        return MAX_AGE + 1
+
+
 def main():
     force = '--force' in sys.argv
     old = None
@@ -174,9 +181,11 @@ def main():
             old = json.load(open(RAW, encoding='utf-8'))
         except Exception:
             old = None
-    fresh = old is not None and time.time() - os.path.getmtime(RAW) < MAX_AGE
+    fresh = old is not None and _age(old) < MAX_AGE
     raw = old
-    if force or not fresh:
+    if (force or not fresh) and not os.environ.get('HITHINK_FINANCE_API_KEY', '').strip():
+        print('同花顺 Key 未设置（HITHINK_FINANCE_API_KEY），概念不刷新，沿用', (old or {}).get('built'))
+    elif force or not fresh:
         t0 = time.time()
         try:
             raw = fetch()

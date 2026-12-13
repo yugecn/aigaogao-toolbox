@@ -1,0 +1,2 @@
+# 每日更新脚本（data/update.py）只用 Python 标准库，无必需依赖。
+# 可选：设置了 HITHINK_FINANCE_API_KEY 时，同花顺校验需要读取 parquet，安装 requirements-ths.txt

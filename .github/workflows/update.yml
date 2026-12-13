@@ -1,55 +1,90 @@
-name: 收盘后更新板块数据
+name: 收盘数据更新
 
+# 每个交易日收盘后跑 data/update.py，把新数据写回 index.html 并提交，GitHub Pages 随之更新。
+# 非交易日（数据日期不是北京时间今天）正常退出、不提交。
 on:
   schedule:
-    - cron: '30 8 * * 1-5'   # 北京时间工作日 16:30
+    - cron: '30 8 * * 1-5'   # UTC 08:30 = 北京时间工作日 16:30
   workflow_dispatch:
     inputs:
       force:
-        description: '日期不是今天也提交（测试用）'
+        description: '测试：日期不是今天也跑完自检，但不提交'
+        type: boolean
+        default: false
+      push:
+        description: '强制提交：日期不是今天也提交（补跑前一交易日用）'
         type: boolean
         default: false
 
 permissions:
   contents: write
 
-concurrency: update
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
 
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
+    env:
+      HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
+      PYTHONUNBUFFERED: '1'
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q pyarrow
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: 安装依赖
+        run: |
+          pip install -q -r requirements.txt
+          if [ -n "$HITHINK_FINANCE_API_KEY" ]; then
+            pip install -q -r requirements-ths.txt
+          else
+            echo "未设置 HITHINK_FINANCE_API_KEY：跳过同花顺校验/兜底与概念刷新，沿用仓库里的旧数据"
+          fi
+
       - name: 跑更新脚本
         working-directory: data
-        env:
-          HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
-        run: python3 update.py | tee ../update.log
-      - name: 检查并提交
-        env:
-          FORCE: ${{ inputs.force }}
         run: |
-          set -e
-          LINE=$(grep '^DATE ' update.log | tail -1)
-          echo "$LINE"
-          DATE=$(echo "$LINE" | awk '{print $2}')
+          set -o pipefail
+          START=$(date +%s)
+          python3 update.py | tee ../update.log
+          echo "update.py 用时 $(( $(date +%s) - START ))s"
+
+      - name: 自检
+        id: check
+        working-directory: data
+        run: |
+          set -o pipefail
+          python3 selfcheck.py | tee ../selfcheck.log
+          DATE=$(grep -o '^DATE=[0-9-]*' ../selfcheck.log | cut -d= -f2)
+          echo "date=$DATE" >> "$GITHUB_OUTPUT"
+          python3 -c "import re;h=open('../index.html',encoding='utf-8').read();open('/tmp/page.js','w',encoding='utf-8').write('\n'.join(re.findall(r'<script>(.*?)</script>',h,re.S)))"
+          node --check /tmp/page.js && echo "页面脚本语法检查通过"
+          rm -f ../update.log ../selfcheck.log
+
+      - name: 提交
+        env:
+          DATE: ${{ steps.check.outputs.date }}
+          FORCE: ${{ inputs.force }}
+          PUSH: ${{ inputs.push }}
+        run: |
           TODAY=$(TZ=Asia/Shanghai date +%F)
-          COV=$(grep -o '^build_sec.py.* cov [0-9]*' update.log | awk '{print $NF}')
-          COV=${COV:-0}
-          grep '^THS \|同花顺' update.log || true
-          echo "cov=$COV date=$DATE today=$TODAY"
-          rm -f update.log
-          if [ "$DATE" != "$TODAY" ] && [ "$FORCE" != "true" ]; then echo "休市或数据不是今天，不提交"; exit 0; fi
-          if [ "$COV" -lt 5000 ]; then echo "覆盖股票数太少($COV)，不提交"; exit 1; fi
-          python3 -c "import re;h=open('index.html',encoding='utf-8').read();open('/tmp/page.js','w').write(chr(10).join(re.findall(r'<script>(.*?)</script>',h,re.S)))"
-          node --check /tmp/page.js || { echo "脚本语法检查没过"; exit 1; }
+          echo "数据日期 $DATE，北京今天 $TODAY"
+          if [ "$PUSH" != "true" ]; then
+            if [ "$FORCE" = "true" ]; then echo "测试运行，不提交"; exit 0; fi
+            if [ "$DATE" != "$TODAY" ]; then echo "休市或数据不是今天，不提交"; exit 0; fi
+          fi
           git add -A
-          if git diff --cached --quiet; then echo NO_CHANGE; exit 0; fi
-          git -c user.name=yugecn -c user.email=9625098+yugecn@users.noreply.github.com commit -qm "板块数据更新 $DATE"
-          git pull -q --rebase origin main
-          git push
+          if git diff --cached --quiet; then echo "数据没有变化"; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "收盘数据 $DATE"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push && exit 0
+            sleep 5
+          done
+          exit 1

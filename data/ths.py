@@ -1,5 +1,5 @@
 """同花顺官方数据（fuyao.aicubes.cn）校验与兜底，可选。
-需要 API Key：请求头 X-api-key，取自环境变量 HITHINK_FINANCE_API_KEY（没有也会尝试直接请求）。
+需要 API Key：请求头 X-api-key，取自环境变量 HITHINK_FINANCE_API_KEY；没设置时直接跳过（抛 NoKey），不发请求。
 - 全市场近 10 交易日未复权日K：/api/dump/market-dumps/daily-k-10d/download-url（返回短期下载链接，parquet）
 - 全市场复权事件：/api/dump/market-dumps/adjustment-factors/download-url
 每次运行只发 2 次 API 请求，parquet 只下载到临时目录，下载链接只在进程内使用、不打印不落盘。
@@ -16,6 +16,14 @@ TMP = os.path.join(tempfile.gettempdir(), 'aigaogao_ths')
 CALLS = 0
 
 
+class NoKey(Exception):
+    """没有设置 HITHINK_FINANCE_API_KEY"""
+
+
+def has_key():
+    return bool(os.environ.get('HITHINK_FINANCE_API_KEY', '').strip())
+
+
 def _day(ms):
     return dt.datetime.fromtimestamp(ms / 1000, TZ).strftime('%Y-%m-%d')
 
@@ -28,8 +36,9 @@ def _download(kind):
     if os.path.exists(path) and dt.datetime.now().timestamp() - os.path.getmtime(path) < 1800:  # 半小时内复用，避免同一轮重复下载
         return path
     h = {'User-Agent': 'Mozilla/5.0'}
-    key = os.environ.get('HITHINK_FINANCE_API_KEY')
-    if key: h['X-api-key'] = key
+    if not has_key():
+        raise NoKey()
+    h['X-api-key'] = os.environ['HITHINK_FINANCE_API_KEY'].strip()
     CALLS += 1
     try:
         r = json.loads(urllib.request.urlopen(urllib.request.Request(API + kind + '/download-url', headers=h), timeout=30).read())
@@ -163,7 +172,9 @@ def write(res):
 
 
 def run(K, old, N):
-    """kl3.py 调用：先校验(腾讯原始结果)，再补齐。原地修改 K，返回结果字典。"""
+    """kl3.py 调用：先校验(腾讯原始结果)，再补齐。原地修改 K，返回结果字典。没有 Key 抛 NoKey。"""
+    if not has_key():
+        raise NoKey()
     D, E = load()
     res = check(K, D, E)
     res['tencent_ok'] = sum(1 for s in N if K.get(s))
@@ -175,6 +186,8 @@ def run(K, old, N):
 
 if __name__ == '__main__':
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
+    if not has_key():
+        print('同花顺 Key 未设置（HITHINK_FINANCE_API_KEY），跳过校验'); sys.exit(0)
     K = json.load(open('kl3.json'))
     D, E = load()
     res = check(K, D, E)

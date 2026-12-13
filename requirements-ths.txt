@@ -1,0 +1,2 @@
+# 可选：同花顺校验/兜底（data/ths.py）读取 parquet 用
+pyarrow>=15

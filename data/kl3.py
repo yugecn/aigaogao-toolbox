@@ -21,6 +21,8 @@ try:
     import ths
     res=ths.run(K,OLD,N)
     print('THS check close',res['close_match'],'amount',res['amount_match'],'latest',res['ths_latest'],'filled',res['fill']['filled'],'from_old',res['fill']['from_old'])
+except ths.NoKey:
+    print('同花顺 Key 未设置（HITHINK_FINANCE_API_KEY），跳过同花顺校验/兜底')
 except Exception as e:
     print('WARN 同花顺校验/兜底跳过:',type(e).__name__,str(e)[:120])
 if tc==0 and OLD:  # 腾讯全失败：同花顺没补上的股票沿用旧数据，不写空表

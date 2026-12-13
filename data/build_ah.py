@@ -1,9 +1,12 @@
 """A+H 对照表：从经济通 etnet AH 股页面整理全部 A+H 两地上市公司（H 股代码、A 股代码），
 A 股简称优先用申万成分里的简体名；另取腾讯港元兑人民币（whHKDCNY）作页面备用汇率。写 ah_pairs.json。
 抓取失败或对数明显偏少（<150）时保留上一版，不影响其它数据更新。"""
-import json,re,html,urllib.request,datetime,sys
+import json,re,html,urllib.request,datetime,sys,time
 def get(u,enc='utf-8'):
-    return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30).read().decode(enc,'ignore')
+    for a in range(3):
+        try: return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30).read().decode(enc,'ignore')
+        except Exception as e: err=e;time.sleep(3*(a+1))
+    raise err
 try: old=json.load(open('ah_pairs.json'))
 except Exception: old=None
 names=json.load(open('sec_data.json'))['names']
