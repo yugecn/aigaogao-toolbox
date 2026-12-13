@@ -24,8 +24,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: pip install -q pyarrow
       - name: 跑更新脚本
         working-directory: data
+        env:
+          HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
         run: python3 update.py | tee ../update.log
       - name: 检查并提交
         env:
@@ -36,7 +39,9 @@ jobs:
           echo "$LINE"
           DATE=$(echo "$LINE" | awk '{print $2}')
           TODAY=$(TZ=Asia/Shanghai date +%F)
-          COV=$(python3 -c "import json;d=json.load(open('data/sec_data.json'));print(sum(1 for x in d['all']['h'] if x is not None))")
+          COV=$(grep -o '^build_sec.py.* cov [0-9]*' update.log | awk '{print $NF}')
+          COV=${COV:-0}
+          grep '^THS \|同花顺' update.log || true
           echo "cov=$COV date=$DATE today=$TODAY"
           rm -f update.log
           if [ "$DATE" != "$TODAY" ] && [ "$FORCE" != "true" ]; then echo "休市或数据不是今天，不提交"; exit 0; fi
@@ -45,4 +50,5 @@ jobs:
           git add -A
           if git diff --cached --quiet; then echo NO_CHANGE; exit 0; fi
           git -c user.name=yugecn -c user.email=9625098+yugecn@users.noreply.github.com commit -qm "板块数据更新 $DATE"
+          git pull -q --rebase origin main
           git push
