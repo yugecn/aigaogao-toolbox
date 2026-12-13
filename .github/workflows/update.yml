@@ -1,0 +1,48 @@
+name: 收盘后更新板块数据
+
+on:
+  schedule:
+    - cron: '30 8 * * 1-5'   # 北京时间工作日 16:30
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '日期不是今天也提交（测试用）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 跑更新脚本
+        working-directory: data
+        run: python3 update.py | tee ../update.log
+      - name: 检查并提交
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -e
+          LINE=$(grep '^DATE ' update.log | tail -1)
+          echo "$LINE"
+          DATE=$(echo "$LINE" | awk '{print $2}')
+          TODAY=$(TZ=Asia/Shanghai date +%F)
+          COV=$(python3 -c "import json;d=json.load(open('data/sec_data.json'));print(sum(1 for x in d['all']['h'] if x is not None))")
+          echo "cov=$COV date=$DATE today=$TODAY"
+          rm -f update.log
+          if [ "$DATE" != "$TODAY" ] && [ "$FORCE" != "true" ]; then echo "休市或数据不是今天，不提交"; exit 0; fi
+          if [ "$COV" -lt 5000 ]; then echo "覆盖股票数太少($COV)，不提交"; exit 1; fi
+          node --check <(python3 -c "import re;h=open('index.html',encoding='utf-8').read();print('\n'.join(re.findall(r'<script>(.*?)</script>',h,re.S)))") || { echo "脚本语法检查没过"; exit 1; }
+          git add -A
+          if git diff --cached --quiet; then echo NO_CHANGE; exit 0; fi
+          git -c user.name=yugecn -c user.email=9625098+yugecn@users.noreply.github.com commit -qm "板块数据更新 $DATE"
+          git push
