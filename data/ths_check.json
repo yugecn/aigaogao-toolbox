@@ -1,5 +1,5 @@
 {
- "stocks_compared": 5579,
+ "stocks_compared": 5581,
  "ths_stocks": 5581,
  "ths_days": [
   "2026-12-04",
@@ -7,9 +7,9 @@
  ],
  "ths_latest": "2026-12-17",
  "kl3_latest": "2026-12-17",
- "close_points": 55428,
+ "close_points": 55441,
  "close_match": 1.0,
- "amount_points": 55770,
+ "amount_points": 55783,
  "amount_match": 0.9998,
  "close_diff_samples": [],
  "amount_diff_samples": [
@@ -72,5 +72,5 @@
   "samples": []
  },
  "api_calls": 2,
- "built": "2026-12-17 18:35"
+ "built": "2026-12-17 23:22"
 }
