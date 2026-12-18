@@ -1,13 +1,13 @@
 {
- "stocks_compared": 5581,
- "ths_stocks": 5581,
+ "stocks_compared": 5582,
+ "ths_stocks": 5582,
  "ths_days": [
-  "2026-12-04",
-  "2026-12-17"
+  "2026-12-07",
+  "2026-12-18"
  ],
- "ths_latest": "2026-12-17",
- "kl3_latest": "2026-12-17",
- "close_points": 55441,
+ "ths_latest": "2026-12-18",
+ "kl3_latest": "2026-12-18",
+ "close_points": 55404,
  "close_match": 1.0,
  "amount_points": 55783,
  "amount_match": 0.9998,
@@ -63,8 +63,8 @@
   ]
  ],
  "note": "收盘价容差0.005元，仅比较其后无除权事件的日期；成交额容差0.5%或1万元",
- "tencent_ok": 5582,
- "universe": 5582,
+ "tencent_ok": 5583,
+ "universe": 5583,
  "fill": {
   "filled": 0,
   "from_old": 0,
@@ -72,5 +72,5 @@
   "samples": []
  },
  "api_calls": 2,
- "built": "2026-12-17 23:22"
+ "built": "2026-12-18 17:04"
 }
