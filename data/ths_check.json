@@ -1,15 +1,15 @@
 {
- "stocks_compared": 5583,
- "ths_stocks": 5583,
+ "stocks_compared": 5582,
+ "ths_stocks": 5582,
  "ths_days": [
-  "2026-12-10",
-  "2026-12-23"
+  "2026-12-11",
+  "2026-12-24"
  ],
- "ths_latest": "2026-12-23",
- "kl3_latest": "2026-12-23",
- "close_points": 55471,
+ "ths_latest": "2026-12-24",
+ "kl3_latest": "2026-12-24",
+ "close_points": 55485,
  "close_match": 1.0,
- "amount_points": 55771,
+ "amount_points": 55764,
  "amount_match": 0.99978,
  "close_diff_samples": [],
  "amount_diff_samples": [
@@ -56,10 +56,10 @@
    919.17
   ],
   [
-   "bj920266",
-   "2026-12-10",
-   534.59,
-   442.59
+   "bj920306",
+   "2026-12-23",
+   947.63,
+   868.63
   ]
  ],
  "note": "收盘价容差0.005元，仅比较其后无除权事件的日期；成交额容差0.5%或1万元",
@@ -72,5 +72,5 @@
   "samples": []
  },
  "api_calls": 2,
- "built": "2026-12-23 18:35"
+ "built": "2026-12-24 17:04"
 }
